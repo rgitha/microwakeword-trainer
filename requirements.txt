@@ -23,10 +23,8 @@ attrs==26.1.0
     #   audio-metadata
 audio-metadata @ git+https://github.com/whatsnowplaying/audio-metadata@d4ebb238e6a401bb1a5aaaac60c9e2b3cb30929f
     # via -r requirements.in
-audiomentations==0.33.0
-    # via
-    #   -r requirements.in
-    #   piper-sample-generator
+audiomentations==0.43.1
+    # via -r requirements.in
 audioread==3.1.0
     # via librosa
 backports-strenum==1.3.1
@@ -38,7 +36,10 @@ bitstruct==8.24.0
 certifi==2026.11.20
     # via requests
 cffi==2.1.1
-    # via soundfile
+    # via
+    #   numpy-minmax
+    #   numpy-rms
+    #   soundfile
 charset-normalizer==3.5.3
     # via requests
 cloudpickle==3.1.3
@@ -108,7 +109,7 @@ lazy-loader==0.6
     # via librosa
 libclang==18.1.1
     # via tensorflow-cpu
-librosa==0.10.2.post1
+librosa==0.11.0
     # via audiomentations
 llvmlite==0.50.0
     # via numba
@@ -159,15 +160,20 @@ numpy==2.0.2
     #   ml-dtypes
     #   mmap-ninja
     #   numba
+    #   numpy-minmax
+    #   numpy-rms
     #   onnxruntime
     #   pandas
-    #   piper-sample-generator
     #   scikit-learn
     #   scipy
     #   soundfile
     #   soxr
     #   tensorboard
     #   tensorflow-cpu
+numpy-minmax==0.6.0
+    # via audiomentations
+numpy-rms==0.7.0
+    # via audiomentations
 onnxruntime==1.23.2
     # via piper-tts
 opt-einsum==3.4.0
@@ -187,10 +193,8 @@ packaging==26.4
     #   wheel
 pandas==2.3.3
     # via datasets
-piper-sample-generator==3.2.0
-    # via -r requirements.in
 piper-tts==1.3.0
-    # via piper-sample-generator
+    # via -r requirements.in
 platformdirs==4.12.4
     # via pooch
 pooch==1.9.0
@@ -217,6 +221,8 @@ pymicro-features==2.0.2
     # via -r requirements.in
 python-dateutil==3.0.0
     # via pandas
+python-stretch==0.3.1
+    # via audiomentations
 pytz==2026.6
     # via pandas
 pyyaml==6.0.4
@@ -278,12 +284,9 @@ threadpoolctl==3.8.0
 torch==2.7.1+cpu
     # via
     #   -r requirements.in
-    #   piper-sample-generator
     #   torchaudio
 torchaudio==2.7.1+cpu
-    # via
-    #   -r requirements.in
-    #   piper-sample-generator
+    # via -r requirements.in
 tqdm==4.70.1
     # via
     #   ai-edge-litert
@@ -310,7 +313,7 @@ tzdata==2026.6
 urllib3==2.8.0
     # via requests
 webrtcvad==2.0.10
-    # via piper-sample-generator
+    # via -r requirements.in
 webrtcvad-wheels==2.0.14.post1
     # via -r requirements.in
 werkzeug==3.1.9
