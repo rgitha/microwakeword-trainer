@@ -76,6 +76,11 @@ jobs:
           pip install -r requirements.txt
           pip install --no-deps "git+https://github.com/OHF-Voice/micro-wake-word@4665173cd35f1cff9a61e06fc427f124766c488e"
           mkdir -p "$WORK"
+          # The PyPI package (3.2.0) leaves out piper_train, which the generator needs:
+          # use the source at the same version
+          git clone -q https://github.com/rhasspy/piper-sample-generator "$WORK/psg"
+          git -C "$WORK/psg" checkout -q 2971426a55072f7d22fec416ca7800df8bd23207
+          echo "PYTHONPATH=$WORK/psg" >> "$GITHUB_ENV"
           wget -q -O "$WORK/generator.pt" https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt
 
       - name: Generate spoken samples
