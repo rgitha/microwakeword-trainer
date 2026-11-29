@@ -24,7 +24,11 @@ costs about the same CPU.
    - **max_false_accepts_per_hour**: the cutoff is chosen to stay at or below this.
    - **smoke_test**: a quick run (100 samples, 300 steps, a small negative set) to check
      that everything works. Its model is not usable.
-3. A full run takes several hours (the limit per run is 6 hours). When it finishes,
+3. The first run downloads the training data (about 7 GB) and keeps it, converted, in
+   the repository's Actions cache; later runs reuse it instead of downloading again.
+   GitHub drops cache entries not used for 7 days, so after a longer pause the next run
+   downloads once more.
+4. A full run takes about an hour (the limit per run is 6 hours). When it finishes,
    download the artifact from the run's page. It contains:
    - `<model_name>.tflite` and `<model_name>.json`: the model and its manifest;
    - `test_results.txt`: false rejections and false accepts per hour at each cutoff;

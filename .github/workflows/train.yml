@@ -59,16 +59,12 @@ jobs:
       - name: Check inputs
         run: python3 scripts/check_inputs.py
 
-      - name: Free disk space
-        run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          sudo docker image prune --all --force > /dev/null || true
-          df -h /
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          # Keeps pip's downloads between runs (cache key: requirements.txt)
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install
         run: |
@@ -79,13 +75,34 @@ jobs:
           # folders (no __init__.py); its dependencies are in requirements.txt
           git clone -q https://github.com/OHF-Voice/micro-wake-word "$WORK/mww"
           git -C "$WORK/mww" checkout -q 4665173cd35f1cff9a61e06fc427f124766c488e
+          echo "PYTHONPATH=$WORK/psg:$WORK/mww" >> "$GITHUB_ENV"
+
+      # Caches: each is restored first; when missing, it is built and saved straight away
+      # (so a later failure does not lose it). Change a key's version to rebuild it.
+      - name: Restore Piper generator
+        id: generator
+        uses: actions/cache/restore@v4
+        with:
+          path: work/psg
+          key: generator-v1-2971426
+
+      - name: Get Piper generator
+        if: steps.generator.outputs.cache-hit != 'true'
+        run: |
           # The PyPI package (3.2.0) leaves out piper_train, which the generator needs:
           # use the source at the same version
           git clone -q https://github.com/rhasspy/piper-sample-generator "$WORK/psg"
           git -C "$WORK/psg" checkout -q 2971426a55072f7d22fec416ca7800df8bd23207
-          echo "PYTHONPATH=$WORK/psg:$WORK/mww" >> "$GITHUB_ENV"
-          # The generator reads its settings from the .json next to it (in the source's models/)
+          rm -rf "$WORK/psg/.git"
+          # The generator reads its settings from the .json next to it (in models/)
           wget -q -O "$WORK/psg/models/en_US-libritts_r-medium.pt" https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt
+
+      - name: Save Piper generator
+        if: steps.generator.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: work/psg
+          key: generator-v1-2971426
 
       - name: Generate spoken samples
         run: |
@@ -100,22 +117,65 @@ jobs:
             --length-scales 0.8 1.0 1.2 --output-dir negative
           echo "Samples: $(( $(date +%s) - start )) s"
 
+      - name: Restore augmentation audio
+        id: augmentation
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            work/mit_rirs
+            work/audioset_16k
+            work/fma_16k
+          key: augment-v1-${{ hashFiles('scripts/augmentation_data.py') }}
+
       - name: Download augmentation audio
+        if: steps.augmentation.outputs.cache-hit != 'true'
         run: cd "$WORK" && python3 "$GITHUB_WORKSPACE/scripts/augmentation_data.py"
+
+      - name: Save augmentation audio
+        if: steps.augmentation.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            work/mit_rirs
+            work/audioset_16k
+            work/fma_16k
+          key: augment-v1-${{ hashFiles('scripts/augmentation_data.py') }}
 
       - name: Make training features
         run: cd "$WORK" && python3 "$GITHUB_WORKSPACE/scripts/features.py"
 
+      - name: Restore negative datasets
+        id: negatives
+        uses: actions/cache/restore@v4
+        with:
+          path: work/negative_zips
+          key: negatives-v1
+
+      # All four sets, also for a smoke test, so the cache serves both kinds of run
       - name: Download negative datasets
+        if: steps.negatives.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$WORK/negative_zips"
+          for s in dinner_party dinner_party_eval no_speech speech; do
+            wget -q -O "$WORK/negative_zips/$s.zip" "https://huggingface.co/datasets/kahrendt/microwakeword/resolve/main/$s.zip"
+          done
+
+      - name: Save negative datasets
+        if: steps.negatives.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: work/negative_zips
+          key: negatives-v1
+
+      - name: Unpack negative datasets
         run: |
           cd "$WORK"
           mkdir -p negative_datasets
           if [ "$SMOKE" = "1" ]; then sets="dinner_party dinner_party_eval"; else sets="dinner_party dinner_party_eval no_speech speech"; fi
           for s in $sets; do
-            wget -q -O "$s.zip" "https://huggingface.co/datasets/kahrendt/microwakeword/resolve/main/$s.zip"
-            unzip -q "$s.zip" -d negative_datasets
-            rm "$s.zip"
+            unzip -q "negative_zips/$s.zip" -d negative_datasets
           done
+          rm -rf negative_zips
           du -sh negative_datasets; df -h /
 
       - name: Train and test
