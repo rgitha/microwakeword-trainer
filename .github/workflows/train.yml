@@ -1,0 +1,141 @@
+name: Train wake word
+
+on:
+  workflow_dispatch:
+    inputs:
+      phrase:
+        description: "Wake word as spoken (phonetic spelling can help)"
+        required: true
+        default: "hang up nabu"
+      model_name:
+        description: "File name for the model (letters, digits, _)"
+        required: true
+        default: "hangup_nabu"
+      wake_word:
+        description: "Name shown in ESPHome / Home Assistant"
+        required: true
+        default: "hangup nabu"
+      negative_phrases:
+        description: "Similar phrases the model must NOT accept (separated by ;)"
+        required: false
+        default: "okay nabu; hey nabu; nabu; hang up; hang on; okay; hey jarvis; stop; hold on nabu; thank you nabu"
+      samples:
+        description: "Number of spoken samples of the wake word"
+        required: true
+        default: "2000"
+      training_steps:
+        description: "Training steps"
+        required: true
+        default: "10000"
+      max_false_accepts_per_hour:
+        description: "Pick the probability cutoff with at most this many false accepts per hour"
+        required: true
+        default: "0.5"
+      smoke_test:
+        description: "Quick check of the pipeline (few samples and steps, small negative set)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      PHRASE: ${{ inputs.phrase }}
+      MODEL_NAME: ${{ inputs.model_name }}
+      WAKE_WORD: ${{ inputs.wake_word }}
+      NEGATIVE_PHRASES: ${{ inputs.negative_phrases }}
+      SAMPLES: ${{ inputs.smoke_test && '100' || inputs.samples }}
+      TRAINING_STEPS: ${{ inputs.smoke_test && '300' || inputs.training_steps }}
+      MAX_FAPH: ${{ inputs.max_false_accepts_per_hour }}
+      SMOKE: ${{ inputs.smoke_test && '1' || '0' }}
+      WORK: ${{ github.workspace }}/work
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check inputs
+        run: python3 scripts/check_inputs.py
+
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --no-deps "git+https://github.com/OHF-Voice/micro-wake-word@4665173cd35f1cff9a61e06fc427f124766c488e"
+          mkdir -p "$WORK"
+          wget -q -O "$WORK/generator.pt" https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt
+
+      - name: Generate spoken samples
+        run: |
+          cd "$WORK"
+          start=$(date +%s)
+          python -m piper_sample_generator "$PHRASE" --model generator.pt \
+            --max-samples "$SAMPLES" --batch-size 50 --max-speakers 500 \
+            --length-scales 0.8 0.9 1.0 1.1 1.2 --output-dir positive
+          python3 "$GITHUB_WORKSPACE/scripts/negative_phrases.py" > negative_phrases.txt
+          python -m piper_sample_generator negative_phrases.txt --model generator.pt \
+            --max-samples $(( SAMPLES / 2 )) --batch-size 50 --max-speakers 500 \
+            --length-scales 0.8 1.0 1.2 --output-dir negative
+          echo "Samples: $(( $(date +%s) - start )) s"
+
+      - name: Download augmentation audio
+        run: cd "$WORK" && python3 "$GITHUB_WORKSPACE/scripts/augmentation_data.py"
+
+      - name: Make training features
+        run: cd "$WORK" && python3 "$GITHUB_WORKSPACE/scripts/features.py"
+
+      - name: Download negative datasets
+        run: |
+          cd "$WORK"
+          mkdir -p negative_datasets
+          if [ "$SMOKE" = "1" ]; then sets="dinner_party dinner_party_eval"; else sets="dinner_party dinner_party_eval no_speech speech"; fi
+          for s in $sets; do
+            wget -q -O "$s.zip" "https://huggingface.co/datasets/kahrendt/microwakeword/resolve/main/$s.zip"
+            unzip -q "$s.zip" -d negative_datasets
+            rm "$s.zip"
+          done
+          du -sh negative_datasets; df -h /
+
+      - name: Train and test
+        run: |
+          cd "$WORK"
+          python3 "$GITHUB_WORKSPACE/scripts/training_config.py"
+          start=$(date +%s)
+          python -m microwakeword.model_train_eval \
+            --training_config=training_parameters.yaml \
+            --train 1 --restore_checkpoint 1 \
+            --test_tf_nonstreaming 0 --test_tflite_nonstreaming 0 \
+            --test_tflite_nonstreaming_quantized 0 --test_tflite_streaming 0 \
+            --test_tflite_streaming_quantized 1 \
+            --use_weights best_weights \
+            mixednet \
+            --pointwise_filters "64,64,64,64" \
+            --repeat_in_block "1,1,1,1" \
+            --mixconv_kernel_sizes "[5],[7,11],[9,15],[23]" \
+            --residual_connection "0,0,0,0" \
+            --first_conv_filters 32 \
+            --first_conv_kernel_size 5 \
+            --stride 3 2>&1 | tee training.log
+          echo "Training: $(( $(date +%s) - start )) s"
+
+      - name: Write model and manifest
+        run: cd "$WORK" && python3 "$GITHUB_WORKSPACE/scripts/manifest.py"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.model_name }}${{ inputs.smoke_test && '-smoke' || '' }}
+          path: work/out/
+          retention-days: 30

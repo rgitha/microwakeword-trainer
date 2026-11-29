@@ -1,0 +1,327 @@
+# Locked for Python 3.10, Linux x86_64 (uv pip compile requirements.in)
+--extra-index-url https://download.pytorch.org/whl/cpu
+absl-py==2.5.1
+    # via
+    #   keras
+    #   tensorboard
+    #   tensorflow-cpu
+ai-edge-litert==2.4.1
+    # via -r requirements.in
+aiohappyeyeballs==2.7.1
+    # via aiohttp
+aiohttp==3.14.5
+    # via fsspec
+aiosignal==1.4.0
+    # via aiohttp
+astunparse==1.6.3
+    # via tensorflow-cpu
+async-timeout==5.0.1
+    # via aiohttp
+attrs==26.1.0
+    # via
+    #   aiohttp
+    #   audio-metadata
+audio-metadata @ git+https://github.com/whatsnowplaying/audio-metadata@d4ebb238e6a401bb1a5aaaac60c9e2b3cb30929f
+    # via -r requirements.in
+audiomentations==0.33.0
+    # via
+    #   -r requirements.in
+    #   piper-sample-generator
+audioread==3.1.0
+    # via librosa
+backports-strenum==1.3.1
+    # via ai-edge-litert
+bidict==0.23.1
+    # via audio-metadata
+bitstruct==8.24.0
+    # via audio-metadata
+certifi==2026.11.20
+    # via requests
+cffi==2.1.1
+    # via soundfile
+charset-normalizer==3.5.3
+    # via requests
+cloudpickle==3.1.3
+    # via joblib
+coloredlogs==15.0.1
+    # via onnxruntime
+datasets==3.6.0
+    # via -r requirements.in
+decorator==5.3.2
+    # via librosa
+dill==0.3.8
+    # via
+    #   datasets
+    #   multiprocess
+filelock==4.1.0
+    # via
+    #   datasets
+    #   huggingface-hub
+    #   torch
+flatbuffers==25.12.19
+    # via
+    #   ai-edge-litert
+    #   onnxruntime
+    #   tensorflow-cpu
+frozenlist==1.8.0
+    # via
+    #   aiohttp
+    #   aiosignal
+fsspec==2025.3.0
+    # via
+    #   datasets
+    #   huggingface-hub
+    #   torch
+gast==0.7.0
+    # via tensorflow-cpu
+google-pasta==0.2.0
+    # via tensorflow-cpu
+grpcio==1.85.4
+    # via
+    #   tensorboard
+    #   tensorflow-cpu
+h5py==3.16.0
+    # via
+    #   keras
+    #   tensorflow-cpu
+hf-xet==1.8.0
+    # via huggingface-hub
+huggingface-hub==0.36.2
+    # via
+    #   -r requirements.in
+    #   datasets
+humanfriendly==10.0
+    # via coloredlogs
+idna==3.20
+    # via
+    #   requests
+    #   yarl
+jinja2==3.1.6
+    # via torch
+joblib==1.6.0
+    # via
+    #   librosa
+    #   scikit-learn
+keras==3.12.4
+    # via tensorflow-cpu
+lazy-loader==0.6
+    # via librosa
+libclang==18.1.1
+    # via tensorflow-cpu
+librosa==0.10.2.post1
+    # via audiomentations
+llvmlite==0.50.0
+    # via numba
+markdown==3.10.3
+    # via tensorboard
+markdown-it-py==4.3.0
+    # via rich
+markupsafe==3.0.4
+    # via
+    #   jinja2
+    #   werkzeug
+mdurl==0.1.2
+    # via markdown-it-py
+ml-dtypes==0.7.0
+    # via
+    #   ai-edge-litert
+    #   keras
+    #   tensorflow-cpu
+mmap-ninja==0.9.0
+    # via -r requirements.in
+more-itertools==8.14.0
+    # via audio-metadata
+mpmath==1.3.0
+    # via sympy
+msgpack==1.2.4
+    # via librosa
+multidict==7.1.0
+    # via
+    #   aiohttp
+    #   yarl
+multiprocess==0.70.16
+    # via datasets
+namex==0.1.0
+    # via keras
+networkx==3.4.2
+    # via torch
+numba==0.68.1
+    # via librosa
+numpy==2.0.2
+    # via
+    #   -r requirements.in
+    #   ai-edge-litert
+    #   audiomentations
+    #   datasets
+    #   h5py
+    #   keras
+    #   librosa
+    #   ml-dtypes
+    #   mmap-ninja
+    #   numba
+    #   onnxruntime
+    #   pandas
+    #   piper-sample-generator
+    #   scikit-learn
+    #   scipy
+    #   soundfile
+    #   soxr
+    #   tensorboard
+    #   tensorflow-cpu
+onnxruntime==1.23.2
+    # via piper-tts
+opt-einsum==3.4.0
+    # via tensorflow-cpu
+optree==0.20.0
+    # via keras
+packaging==26.4
+    # via
+    #   datasets
+    #   huggingface-hub
+    #   keras
+    #   lazy-loader
+    #   onnxruntime
+    #   pooch
+    #   tensorboard
+    #   tensorflow-cpu
+    #   wheel
+pandas==2.3.3
+    # via datasets
+piper-sample-generator==3.2.0
+    # via -r requirements.in
+piper-tts==1.3.0
+    # via piper-sample-generator
+platformdirs==4.12.4
+    # via pooch
+pooch==1.9.0
+    # via librosa
+pprintpp==0.4.0
+    # via audio-metadata
+propcache==0.5.4
+    # via
+    #   aiohttp
+    #   yarl
+protobuf==5.29.6
+    # via
+    #   ai-edge-litert
+    #   onnxruntime
+    #   tensorboard
+    #   tensorflow-cpu
+pyarrow==25.0.1
+    # via datasets
+pycparser==3.11
+    # via cffi
+pygments==2.21.0
+    # via rich
+pymicro-features==2.0.2
+    # via -r requirements.in
+python-dateutil==3.0.0
+    # via pandas
+pytz==2026.6
+    # via pandas
+pyyaml==6.0.4
+    # via
+    #   -r requirements.in
+    #   datasets
+    #   huggingface-hub
+requests==2.34.2
+    # via
+    #   datasets
+    #   huggingface-hub
+    #   pooch
+    #   tensorflow-cpu
+rich==15.0.0
+    # via keras
+scikit-learn==1.7.2
+    # via librosa
+scipy==1.15.3
+    # via
+    #   -r requirements.in
+    #   audiomentations
+    #   librosa
+    #   scikit-learn
+setuptools==84.2.1
+    # via
+    #   tensorboard
+    #   tensorflow-cpu
+six==1.17.0
+    # via
+    #   astunparse
+    #   google-pasta
+    #   python-dateutil
+    #   tensorboard
+    #   tensorflow-cpu
+soundfile==0.14.0
+    # via
+    #   -r requirements.in
+    #   librosa
+soxr==0.5.0.post1
+    # via
+    #   audiomentations
+    #   librosa
+sympy==1.14.0
+    # via
+    #   onnxruntime
+    #   torch
+tensorboard==2.18.0
+    # via tensorflow-cpu
+tensorboard-data-server==0.7.2
+    # via tensorboard
+tensorflow-cpu==2.18.1
+    # via -r requirements.in
+tensorflow-io-gcs-filesystem==0.37.1
+    # via tensorflow-cpu
+termcolor==3.3.0
+    # via tensorflow-cpu
+threadpoolctl==3.8.0
+    # via scikit-learn
+torch==2.7.1+cpu
+    # via
+    #   -r requirements.in
+    #   piper-sample-generator
+    #   torchaudio
+torchaudio==2.7.1+cpu
+    # via
+    #   -r requirements.in
+    #   piper-sample-generator
+tqdm==4.70.1
+    # via
+    #   ai-edge-litert
+    #   datasets
+    #   huggingface-hub
+    #   mmap-ninja
+typing-extensions==4.16.0
+    # via
+    #   ai-edge-litert
+    #   aiohttp
+    #   aiosignal
+    #   grpcio
+    #   huggingface-hub
+    #   librosa
+    #   multidict
+    #   optree
+    #   soundfile
+    #   tensorflow-cpu
+    #   torch
+tzdata==2026.6
+    # via
+    #   pandas
+    #   python-dateutil
+urllib3==2.8.0
+    # via requests
+webrtcvad==2.0.10
+    # via piper-sample-generator
+webrtcvad-wheels==2.0.14.post1
+    # via -r requirements.in
+werkzeug==3.1.9
+    # via tensorboard
+wheel==0.48.0
+    # via astunparse
+wrapt==1.17.3
+    # via
+    #   audio-metadata
+    #   tensorflow-cpu
+xxhash==4.1.0
+    # via datasets
+yarl==1.25.1
+    # via aiohttp
