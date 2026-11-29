@@ -42,15 +42,18 @@ rirs = datasets.load_dataset(
 for row in tqdm(rirs, desc="mit_rirs", mininterval=30):
     save(os.path.join("mit_rirs", row["audio"]["path"].split("/")[-1]), row["audio"]["array"])
 
-# One part of AudioSet
+# One part of AudioSet's balanced set (one of 38 Parquet shards, about 700 MB of FLAC)
 os.makedirs("audioset", exist_ok=True)
 wget(
-    "https://huggingface.co/datasets/agkphysics/AudioSet/resolve/main/data/bal_train09.tar",
-    "audioset/bal_train09.tar",
+    "https://huggingface.co/datasets/agkphysics/AudioSet/resolve/main/data/bal_train/09.parquet",
+    "audioset/09.parquet",
 )
-subprocess.run(["tar", "-xf", "bal_train09.tar"], cwd="audioset", check=True)
-os.remove("audioset/bal_train09.tar")
-convert_dir("audioset/audio", "**/*.flac", "audioset_16k", ".flac")
+os.makedirs("audioset_16k", exist_ok=True)
+audioset = datasets.load_dataset(
+    "parquet", data_files={"train": "audioset/09.parquet"}, split="train"
+).cast_column("audio", datasets.Audio(sampling_rate=16000))
+for row in tqdm(audioset, desc="audioset_16k", mininterval=30):
+    save(os.path.join("audioset_16k", row["video_id"] + ".wav"), row["audio"]["array"])
 subprocess.run(["rm", "-rf", "audioset"], check=True)
 
 # Free Music Archive, extra small set
