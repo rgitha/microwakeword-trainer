@@ -5,13 +5,17 @@ licences and usage restrictions: models trained with it are for non-commercial,
 personal use.
 """
 
+import io
 import os
 import subprocess
 from pathlib import Path
 
 import datasets
 import numpy as np
+import pyarrow.parquet as pq
 import scipy.io.wavfile
+import soundfile
+import soxr
 from tqdm import tqdm
 
 
@@ -48,12 +52,13 @@ wget(
     "https://huggingface.co/datasets/agkphysics/AudioSet/resolve/main/data/bal_train/09.parquet",
     "audioset/09.parquet",
 )
+# Read with pyarrow, not datasets: the shard's metadata is from a newer datasets version
 os.makedirs("audioset_16k", exist_ok=True)
-audioset = datasets.load_dataset(
-    "parquet", data_files={"train": "audioset/09.parquet"}, split="train"
-).cast_column("audio", datasets.Audio(sampling_rate=16000))
-for row in tqdm(audioset, desc="audioset_16k", mininterval=30):
-    save(os.path.join("audioset_16k", row["video_id"] + ".wav"), row["audio"]["array"])
+shard = pq.ParquetFile("audioset/09.parquet")
+for batch in tqdm(shard.iter_batches(batch_size=32, columns=["video_id", "audio"]), desc="audioset_16k", mininterval=30):
+    for video_id, audio in zip(batch.column("video_id").to_pylist(), batch.column("audio").to_pylist()):
+        data, rate = soundfile.read(io.BytesIO(audio["bytes"]), dtype="float32", always_2d=True)
+        save(os.path.join("audioset_16k", video_id + ".wav"), soxr.resample(data.mean(axis=1), rate, 16000))
 subprocess.run(["rm", "-rf", "audioset"], check=True)
 
 # Free Music Archive, extra small set
