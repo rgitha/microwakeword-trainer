@@ -21,7 +21,9 @@ costs about the same CPU.
    - **negative_phrases**: similar phrases the model must not accept, separated by `;`
      (other wake words you use, parts of this one).
    - **samples**, **training_steps**: more is usually better and slower.
-   - **max_false_accepts_per_hour**: the cutoff is chosen to stay at or below this.
+   - **max_false_accepts_per_hour**: the cutoff is chosen to stay at or below this; if
+     no measured cutoff does, the one with the fewest false accepts is used, with a
+     warning on the run's page.
    - **smoke_test**: a quick run (100 samples, 300 steps, a small negative set) to check
      that everything works. Its model is not usable.
 3. The first run downloads the training data (about 7 GB) and keeps it, converted, in

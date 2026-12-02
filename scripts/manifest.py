@@ -2,7 +2,8 @@
 
 The probability cutoff is the lowest one whose false accepts per hour (on the
 dinner_party_eval set) stay at or below max_false_accepts_per_hour: the highest recall
-within that limit.
+within that limit. If none does, the one with the fewest false accepts (with a warning).
+Only measured cutoffs below 1.00 that still detect the wake word are considered.
 """
 
 import json
@@ -29,13 +30,25 @@ with open(roc_path) as f:
         if m:
             points.append(tuple(float(x) for x in m.groups()))
 
-ok = [p for p in points if p[2] <= max_faph]
+# Only measured points that still detect something (a point missing every wake word,
+# e.g. cutoff 1.00, says nothing useful) and below 1.00 (a model's output never
+# reaches 1.0 reliably). The cutoff is always one of these measured points.
+usable = [p for p in points if p[1] < 1.0 and p[0] < 1.0]
+ok = [p for p in usable if p[2] <= max_faph]
 if ok:
+    # Lowest cutoff within the limit: the highest recall
     cutoff, frr, faph = min(ok, key=lambda p: p[0])
+elif usable:
+    # None within the limit: the fewest false accepts, then the fewest misses
+    cutoff, frr, faph = min(usable, key=lambda p: (p[2], p[1]))
+    print(
+        f"::warning::No cutoff reaches {max_faph} false accepts per hour; "
+        f"using {cutoff:.2f} (false accepts per hour {faph}, false rejections {frr})"
+    )
 else:
-    cutoff, frr, faph = max(points, key=lambda p: p[0]) if points else (0.97, None, None)
-    print(f"::warning::No cutoff reaches {max_faph} false accepts per hour")
-cutoff = min(round(cutoff, 2), 0.99)
+    cutoff, frr, faph = 0.97, None, None
+    print("::warning::No usable test results; cutoff 0.97 (not measured)")
+cutoff = round(cutoff, 2)
 
 manifest = {
     "type": "micro",
